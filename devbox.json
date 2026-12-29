@@ -1,0 +1,26 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.23.1/.schema/devbox.schema.json",
+  "packages": [
+    "rustup@latest",
+    "go@latest",
+    "nodejs@latest",
+    "protobuf@latest",
+    "forgejo-runner@latest",
+    "age@latest",
+    "sops@latest",
+    "ssh-to-age@latest"
+  ],
+  "shell": {
+    "init_hook": [
+      "echo 'Welcome to devbox!' > /dev/null"
+    ],
+    "scripts": {
+      "test": [
+        "cargo test --workspace && npm --prefix web run check"
+      ],
+      "deploy-www": [
+        "rsync -az --delete www/ elco:static-web/sites/radiclehub.org/www/"
+      ]
+    }
+  }
+}

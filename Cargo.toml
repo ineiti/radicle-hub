@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = ["crates/hub", "crates/hub-ci-adapter"]
+
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-only"
+
+[workspace.dependencies]
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+serde_json = "1"
+anyhow = "1"
+tokio = { version = "1", features = ["full"] }
+axum = "0.8"
+schemars = "0.8"
+rusqlite = { version = "0.32", features = ["bundled"] }
+base64 = "0.22"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+bs58 = "0.5"
+rand = "0.8"
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs"] }

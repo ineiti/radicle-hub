@@ -1,0 +1,17 @@
+{
+  email off
+}
+
+{$HUB_DOMAIN} {
+  # v1 docker image registry (spec/architecture/registry.md): path-based, pull public,
+  # push only with a CI job token (checked by the hub at /auth/registry)
+  handle /v2/* {
+    forward_auth http://hub:8080/auth/registry
+    reverse_proxy registry:5000
+  }
+
+  # everything else: hub web UI + Hub API
+  handle {
+    reverse_proxy hub:8080
+  }
+}

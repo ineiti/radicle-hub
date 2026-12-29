@@ -1,0 +1,14 @@
+# radicle-ci-broker config (spike V4 verified). The broker turns node events
+# into trigger requests for hub-ci-adapter, which forwards them to the engine.
+db: /radicle/ci-broker.db
+report_dir: /radicle/ci-reports
+filters:
+  - type: DefaultBranch
+  - type: PatchCreated
+  - type: PatchUpdated
+update_job_cobs: true   # v1: the broker writes xyz.radworks.job COBs (Run/Finished)
+adapters:
+  hub:
+    command: /usr/local/bin/hub-ci-adapter
+    env:
+      HUB_ENGINE_URL: http://engine:8082

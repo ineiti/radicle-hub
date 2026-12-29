@@ -1,0 +1,172 @@
+name: radicle-hub
+
+# Reference deployment, see spec/deployment/docker-compose.md.
+# v1: default profile = proxy + radicle-node + hub + registry. CI runs on plain
+# docker:dind (`--profile ci`); gVisor (runsc) becomes mandatory in v2.
+
+x-radicle-env: &radicle-env
+  RAD_HOME: /radicle
+
+services:
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      HUB_DOMAIN: ${HUB_DOMAIN:?set HUB_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro      # reverse_proxy hub:8080; handle /v2/* → registry:5000
+      - caddy-data:/data
+    networks: [edge]
+
+  radicle-node:
+    build: ./images/radicle-node                 # Heartwood release archive (static musl), version + SHA-256 pinned
+    restart: unless-stopped
+    command: ["radicle-node", "--listen", "0.0.0.0:8776"]
+    environment: *radicle-env
+    ports: ["8776:8776"]
+    volumes: [radicle-home:/radicle]
+    networks: [p2p]
+
+  hub:
+    build: ./images/hub                          # hub-api + web UI + reconciler + actions engine
+    restart: unless-stopped
+    environment:
+      <<: *radicle-env
+      HUB_DOMAIN: ${HUB_DOMAIN}
+      HUB_CONFIG_RID: ${HUB_CONFIG_RID:-}   # optional for `hub init`; required for serve
+      HUB_LISTEN: 0.0.0.0:8080                   # web + API (edge)
+      HUB_JOB_LISTEN: 0.0.0.0:8081               # job API (checkout, artifacts), only via job-gateway
+      HUB_RUNNER_LISTEN: 0.0.0.0:8082            # runner protocol + action proxy + broker engine API
+    volumes:
+      - radicle-home:/radicle                    # storage + node control socket
+      - hub-data:/data
+    depends_on: [radicle-node]
+    networks: [edge, ci-control]
+
+  registry:
+    image: registry:2                            # digest pinned in the release
+    restart: unless-stopped
+    environment:
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+      # push auth: bearer tokens issued by the hub per CI job; pull is anonymous
+      # (spec/architecture/registry.md)
+    volumes:
+      - registry-data:/var/lib/registry            # hub-local blobs, NOT in Radicle
+    networks: [edge]
+
+  engine:
+    profiles: [ci]
+    build: ./images/engine                       # actions engine (v1: sidecar serving :8081 job API + :8082 runner API)
+    restart: unless-stopped
+    environment:
+      <<: *radicle-env
+      HUB_DATA: /data
+      HUB_CONFIG_RID: ${HUB_CONFIG_RID}
+      HUB_PUBLIC_URL: http://job-gateway
+      HUB_RUNNER_LISTEN: 0.0.0.0:8082
+      HUB_JOB_LISTEN: 0.0.0.0:8081
+    volumes:
+      - radicle-home:/radicle
+      - hub-data:/data
+    depends_on: [hub]
+    networks: [ci-control]
+
+  ci-broker:
+    profiles: [ci]
+    build: ./images/ci-broker                    # radicle-ci-broker + hub-ci-adapter
+    restart: unless-stopped
+    command: ["cib", "process-events", "--config", "/config/ci-broker.yaml"]
+    environment:
+      <<: *radicle-env
+    volumes:
+      - ./ci-broker.yaml:/config/ci-broker.yaml:ro
+      - radicle-home:/radicle
+    depends_on: [engine]
+    networks: [ci-control]
+
+  ci-runner:
+    profiles: [ci]
+    image: code.forgejo.org/forgejo/runner:${RUNNER_VERSION:?pin a version}
+    restart: unless-stopped
+    command: ["forgejo-runner", "one-job", "--config", "/config/runner.yaml"]   # ephemeral; restarted by compose
+    environment:
+      DOCKER_HOST: tcp://ci-sandbox:2376
+      DOCKER_TLS_VERIFY: "1"
+      DOCKER_CERT_PATH: /certs/client
+    volumes:
+      - ./runner.yaml:/config/runner.yaml:ro
+      - runner-data:/data
+      - sandbox-certs:/certs:ro
+    depends_on: [engine, ci-sandbox, job-gateway]
+    networks:
+      ci-control: { ipv4_address: 10.89.1.30 }
+      ci-docker: { ipv4_address: 10.89.2.30 }
+
+  ci-sandbox:
+    profiles: [ci]
+    build: ./images/ci-sandbox                   # docker:dind; entrypoint: forwarding + SNAT, drop job bridges → :2375-2376, then dockerd
+    # v1: plain dind (no runsc). From v2 uncomment the gVisor lines and the entrypoint's refuse-unless-gVisor check:
+    # runtime: runsc                             # gVisor; host needs runsc with --net-raw --allow-packet-socket-write
+    # cap_add: [ALL]                             # applies to gVisor's internal kernel only; NOT privileged
+    # security_opt: ["seccomp=unconfined"]       # inside gVisor only; needed by the inner runc
+    command: ["--iptables=false", "--ip6tables=false"]
+    restart: unless-stopped
+    cpus: 4
+    mem_limit: 8g
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+      HTTP_PROXY: http://egress-proxy:4750       # image pulls
+      HTTPS_PROXY: http://egress-proxy:4750
+      NO_PROXY: job-gateway
+      JOBS_SUBNET_PREFIX: "10.89.3."
+    tmpfs:
+      - /var/lib/docker:rw,exec,dev,suid,size=6g
+    hostname: ci-sandbox
+    volumes:
+      - sandbox-certs:/certs
+    extra_hosts: ["egress-proxy:10.89.3.11", "job-gateway:10.89.3.10"]
+    networks:
+      ci-docker: { ipv4_address: 10.89.2.20 }
+      ci-jobs: { ipv4_address: 10.89.3.20 }
+
+  egress-proxy:
+    profiles: [ci]
+    build:
+      context: ./images/egress-proxy
+      args: { SMOKESCREEN_VERSION: "${SMOKESCREEN_VERSION:?pin a version}" }
+    command: ["--listen-ip", "0.0.0.0", "--listen-port", "4750"]   # CONNECT + HTTP proxy, denies private ranges
+    restart: unless-stopped
+    volumes:
+      - ./egress-acl.yaml:/etc/smokescreen/acl.yaml:ro   # optional domain allowlist (ci.egress)
+    networks:
+      ci-jobs: { ipv4_address: 10.89.3.11 }
+      egress: {}
+
+  job-gateway:
+    profiles: [ci]
+    image: caddy:2
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile.jobs:/etc/caddy/Caddyfile:ro # /api/actions/* (remote_ip 10.89.1.0/24 only), /_actions/* → engine:8082;
+                                                 # /_cache/* → ci-runner:4799; rest → engine:8081 (v1: engine sidecar; target: hub in-process)
+    depends_on: [engine]
+    networks:
+      ci-jobs: { ipv4_address: 10.89.3.10 }
+      ci-control: { ipv4_address: 10.89.1.10 }
+
+volumes:
+  radicle-home:
+  hub-data:
+  registry-data:
+  caddy-data:
+  runner-data:
+  sandbox-certs:
+
+networks:
+  edge:
+  p2p:
+  ci-control: { internal: true, ipam: { config: [{ subnet: 10.89.1.0/24 }] } }
+  ci-docker:  { internal: true, ipam: { config: [{ subnet: 10.89.2.0/24 }] } }
+  ci-jobs:    { internal: true, ipam: { config: [{ subnet: 10.89.3.0/24 }] } }   # jobs: only job-gateway and egress-proxy
+  egress:                                        # egress-proxy's route to the internet

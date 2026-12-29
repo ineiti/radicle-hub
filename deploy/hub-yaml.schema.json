@@ -1,0 +1,160 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "Ci": {
+      "additionalProperties": false,
+      "properties": {
+        "runners": {
+          "default": [],
+          "items": {
+            "$ref": "#/definitions/Runner"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Hub": {
+      "additionalProperties": false,
+      "properties": {
+        "hubs": {
+          "items": {
+            "$ref": "#/definitions/HubNode"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "hubs",
+        "name",
+        "url"
+      ],
+      "type": "object"
+    },
+    "HubNode": {
+      "additionalProperties": false,
+      "properties": {
+        "did": {
+          "type": "string"
+        },
+        "role": {
+          "description": "main | fallback",
+          "type": "string"
+        }
+      },
+      "required": [
+        "did",
+        "role"
+      ],
+      "type": "object"
+    },
+    "RepoCi": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "RepoEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "description": "URL path, e.g. `tools/radicle-hub`",
+          "type": "string"
+        },
+        "ci": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/RepoCi"
+            }
+          ],
+          "default": {
+            "enabled": false
+          }
+        },
+        "rid": {
+          "type": "string"
+        },
+        "visibility": {
+          "default": "public",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias",
+        "rid"
+      ],
+      "type": "object"
+    },
+    "Runner": {
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  "properties": {
+    "admins": {
+      "default": [],
+      "description": "person RIDs allowed to log in (v1 admission)",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "ci": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/Ci"
+        }
+      ],
+      "default": {
+        "runners": []
+      }
+    },
+    "hub": {
+      "$ref": "#/definitions/Hub"
+    },
+    "repos": {
+      "default": [],
+      "items": {
+        "$ref": "#/definitions/RepoEntry"
+      },
+      "type": "array"
+    },
+    "version": {
+      "format": "uint32",
+      "minimum": 0.0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "hub",
+    "version"
+  ],
+  "title": "HubYaml",
+  "type": "object"
+}

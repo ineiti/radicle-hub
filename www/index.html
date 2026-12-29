@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radicle Hub</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1a1a1a;
+      --muted: #555555;
+      --accent: #4f46e5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121212;
+        --fg: #e8e8e8;
+        --muted: #aaaaaa;
+        --accent: #8b83f0;
+      }
+    }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    h1 { color: var(--accent); }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <h1>Radicle Hub</h1>
+  <p>
+    Radicle Hub is a one-stop shop for git repository management built on
+    Radicle: git storage is based on radicle, all configuration lives in a git
+    repo, and a web frontend provides issues, pull requests and project boards,
+    with CI/CD pipelines and secrets built in. Because everything is anchored in
+    git and configuration is just another repository, a hub is easy to move
+    elsewhere &mdash; if your main CI/CD goes down, you can spin up another hub
+    temporarily and keep working.
+  </p>
+  <p>
+    The main use-case is having a single CI/CD-enabled place to show your git
+    repos along with their issues, PRs and projects, while using your
+    radicle-based identity across other radicle hubs. In short, Radicle Hub
+    combines code hosting, collaboration and automation in a self-sovereign,
+    portable setup that you control.
+  </p>
+  <p class="muted">Radicle Hub &mdash; GPL-3.0-only</p>
+</body>
+</html>

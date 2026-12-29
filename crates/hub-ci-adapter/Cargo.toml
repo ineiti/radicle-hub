@@ -1,0 +1,11 @@
+[package]
+name = "hub-ci-adapter"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "radicle-ci-broker adapter: forwards trigger requests to the hub's actions engine"
+
+[dependencies]
+serde_json.workspace = true
+anyhow.workspace = true
+# curl is used for the engine POST (present in the image); swap for reqwest later

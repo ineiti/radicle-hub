@@ -1,0 +1,26 @@
+# forgejo-runner config for the local runner (phase 5). Fill RUNNER_UUID/TOKEN
+# from `docker compose exec hub hub runner add local`.
+runner:
+  file: .runner
+  capacity: 1
+  # one job per runner process; compose restarts it
+  timeout: 1h
+  shutdown_timeout: 0s
+  envs:
+    HTTP_PROXY: http://egress-proxy:4750
+    HTTPS_PROXY: http://egress-proxy:4750
+    NO_PROXY: job-gateway
+container:
+  # v1: plain dind sandbox (no docker socket in jobs); gVisor from v2
+  docker_host: "tcp://ci-sandbox:2376"
+  valid_volumes: []
+  options: "--add-host=job-gateway:10.89.3.10 --add-host=egress-proxy:10.89.3.11"
+server:
+  connections:
+    - url: http://job-gateway/
+      token: "RUNNER_UUID:RUNNER_TOKEN"
+      labels: ["ubuntu-latest", "docker"]
+  cache:
+    enabled: true
+    proxy_port: 4799
+    actions_cache_url_override: http://job-gateway/_cache

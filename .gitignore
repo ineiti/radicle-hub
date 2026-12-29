@@ -1,0 +1,13 @@
+spikes
+.devbox/
+TODO.md
+spec/.obsidian/workspace.json
+target/
+web/node_modules/
+web/build/
+web/.svelte-kit/
+deploy/.env
+.obsidian
+.devbox
+node_modules
+engine/engine

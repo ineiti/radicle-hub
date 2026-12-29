@@ -1,0 +1,28 @@
+{
+  email off
+  auto_https off
+}
+
+:80 {
+  # runner protocol + action proxy -> engine (v1: engine sidecar serves :8082)
+  handle /api/actions/* {
+    @ci_control remote_ip 10.89.1.0/24
+    handle @ci_control {
+      reverse_proxy engine:8082
+    }
+    handle {
+      respond 403
+    }
+  }
+  handle /_actions/* {
+    reverse_proxy engine:8082
+  }
+  # cache proxy -> runner
+  handle /_cache/* {
+    reverse_proxy ci-runner:4799
+  }
+  # everything else (checkout, artifacts, logs) -> engine job API (v1: :8081)
+  handle {
+    reverse_proxy engine:8081
+  }
+}
