@@ -17,6 +17,7 @@ RUN apk add --no-cache musl-dev git
 RUN cargo build --release -p hub -p hub-ci-adapter
 
 FROM alpine:3.21
+ARG TARGETARCH
 ARG VERSION=1.11.0
 ARG SHA256_AMD64=91b92c9d44c801b5c3c414dd73ea5f7c2da5f066aaf21e45dcba4fcac1a22c5a
 ARG SHA256_ARM64=f6b57651fd547f7b613cc51a7b32d8cf08ed675a6a2efc6bc75fe489d4dd51ca

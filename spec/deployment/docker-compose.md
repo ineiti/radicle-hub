@@ -32,7 +32,9 @@ services:
     networks: [p2p]
 
   hub:
-    build: ../images/hub                          # hub-api + web UI + reconciler + actions engine
+    build:                                       # hub-api + web UI + reconciler + actions engine
+      context: ..                                # repo root: the Dockerfile COPYs web/, Cargo.toml, crates/
+      dockerfile: images/hub/Dockerfile
     restart: unless-stopped
     environment:
       <<: *radicle-env
@@ -60,7 +62,9 @@ services:
 
   ci-broker:
     profiles: [ci]
-    build: ../images/ci-broker                    # radicle-ci-broker + hub-ci-adapter
+    build:                                       # radicle-ci-broker + hub-ci-adapter
+      context: ..                                # repo root: the Dockerfile COPYs Cargo.toml, crates/hub-ci-adapter/
+      dockerfile: images/ci-broker/Dockerfile
     restart: unless-stopped
     environment:
       <<: *radicle-env

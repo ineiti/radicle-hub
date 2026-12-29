@@ -1,0 +1,12 @@
+# Build context is the repo root (see deploy/docker-compose.yaml), but the
+# images only COPY web/, engine/, crates/, Cargo.toml, Cargo.lock.
+.git
+deploy
+docs
+scripts
+spec
+spikes
+www
+target
+node_modules
+web/node_modules
