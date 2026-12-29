@@ -16,6 +16,7 @@ RUN set -e; \
     curl -fsSL "https://files.radicle.dev/releases/latest/radicle-${VERSION}-${A}.tar.xz" -o /tmp/radicle.tar.xz; \
     echo "$S  /tmp/radicle.tar.xz" | sha256sum -c -; \
     tar -xJf /tmp/radicle.tar.xz -C /tmp; \
+    mkdir -p /out; \
     install -m0755 "/tmp/radicle-${VERSION}-${A}/bin/radicle-node" /out/radicle-node; \
     install -m0755 "/tmp/radicle-${VERSION}-${A}/bin/rad" /out/rad
 
