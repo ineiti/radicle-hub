@@ -28,7 +28,7 @@ RUN apk add --no-cache ca-certificates git git-daemon curl xz && \
     curl -fsSL "https://files.radicle.dev/releases/latest/radicle-${VERSION}-${A}.tar.xz" -o /tmp/radicle.tar.xz && \
     echo "$S  /tmp/radicle.tar.xz" | sha256sum -c - && \
     tar -xJf /tmp/radicle.tar.xz -C /tmp && \
-    install -m0755 "/tmp/radicle-${VERSION}-${A}/rad" /usr/local/bin/rad
+    install -m0755 "/tmp/radicle-${VERSION}-${A}/bin/rad" /usr/local/bin/rad
 COPY --from=rust /build/target/release/hub /usr/local/bin/hub
 COPY --from=rust /build/target/release/hub-ci-adapter /usr/local/bin/hub-ci-adapter
 COPY --from=web /build/web/build /app/web
