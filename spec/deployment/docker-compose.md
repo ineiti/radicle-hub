@@ -23,7 +23,7 @@ services:
     networks: [edge]
 
   radicle-node:
-    build: ./images/radicle-node                 # Heartwood release archive (static musl), version + SHA-256 pinned
+    build: ../images/radicle-node                 # Heartwood release archive (static musl), version + SHA-256 pinned
     restart: unless-stopped
     command: ["radicle-node", "--listen", "0.0.0.0:8776"]
     environment: *radicle-env
@@ -32,7 +32,7 @@ services:
     networks: [p2p]
 
   hub:
-    build: ./images/hub                          # hub-api + web UI + reconciler + actions engine
+    build: ../images/hub                          # hub-api + web UI + reconciler + actions engine
     restart: unless-stopped
     environment:
       <<: *radicle-env
@@ -60,7 +60,7 @@ services:
 
   ci-broker:
     profiles: [ci]
-    build: ./images/ci-broker                    # radicle-ci-broker + hub-ci-adapter
+    build: ../images/ci-broker                    # radicle-ci-broker + hub-ci-adapter
     restart: unless-stopped
     environment:
       <<: *radicle-env
@@ -93,7 +93,7 @@ services:
 
   ci-sandbox:
     profiles: [ci]
-    build: ./images/ci-sandbox                   # docker:dind; entrypoint: forwarding + SNAT, drop job bridges → :2375-2376, then dockerd
+    build: ../images/ci-sandbox                   # docker:dind; entrypoint: forwarding + SNAT, drop job bridges → :2375-2376, then dockerd
     # v1: plain dind (no runsc). From v2 uncomment the gVisor lines and the entrypoint's refuse-unless-gVisor check:
     # runtime: runsc                             # gVisor; host needs runsc with --net-raw --allow-packet-socket-write
     # cap_add: [ALL]                             # applies to gVisor's internal kernel only; NOT privileged
@@ -121,7 +121,7 @@ services:
   egress-proxy:
     profiles: [ci]
     build:                                       # no upstream image: smokescreen built from a pinned tag
-      context: ./images/egress-proxy
+      context: ../images/egress-proxy
       args: { SMOKESCREEN_VERSION: "${SMOKESCREEN_VERSION:?pin a version}" }
     command: ["--listen-ip", "0.0.0.0", "--listen-port", "4750"]   # CONNECT + HTTP proxy, denies private ranges
     restart: unless-stopped
