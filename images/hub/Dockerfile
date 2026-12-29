@@ -14,7 +14,17 @@ WORKDIR /build
 COPY Cargo.toml Cargo.lock* ./
 COPY crates/ crates/
 RUN apk add --no-cache musl-dev git
-RUN cargo build --release -p hub -p hub-ci-adapter
+# BuildKit cache mounts: persist crate downloads and build artifacts across
+# builds without baking them into image layers (add --cache-to/--cache-from
+# type=registry in CI to share them between runners). The binaries must be
+# installed out of the mounted target dir in the same RUN: COPY --from
+# reads stage layers and cannot see cache mounts.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/build/target \
+    cargo build --release --locked -p hub -p hub-ci-adapter && \
+    install -m0755 /build/target/release/hub /usr/local/bin/hub && \
+    install -m0755 /build/target/release/hub-ci-adapter /usr/local/bin/hub-ci-adapter
 
 FROM alpine:3.21
 ARG TARGETARCH
@@ -30,8 +40,8 @@ RUN apk add --no-cache ca-certificates git git-daemon curl xz && \
     echo "$S  /tmp/radicle.tar.xz" | sha256sum -c - && \
     tar -xJf /tmp/radicle.tar.xz -C /tmp && \
     install -m0755 "/tmp/radicle-${VERSION}-${A}/bin/rad" /usr/local/bin/rad
-COPY --from=rust /build/target/release/hub /usr/local/bin/hub
-COPY --from=rust /build/target/release/hub-ci-adapter /usr/local/bin/hub-ci-adapter
+COPY --from=rust /usr/local/bin/hub /usr/local/bin/hub
+COPY --from=rust /usr/local/bin/hub-ci-adapter /usr/local/bin/hub-ci-adapter
 COPY --from=web /build/web/build /app/web
 ENV HUB_WEB_ROOT=/app/web
 ENTRYPOINT ["hub"]

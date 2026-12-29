@@ -79,7 +79,7 @@ services:
   ci-broker:
     profiles: [ci]
     build:                                       # radicle-ci-broker + hub-ci-adapter
-      context: ..                                # repo root: the Dockerfile COPYs Cargo.toml, crates/hub-ci-adapter/
+      context: ..                                # repo root: the Dockerfile COPYs Cargo.toml, crates/
       dockerfile: images/ci-broker/Dockerfile
     restart: unless-stopped
     command: ["cib", "process-events", "--config", "/config/ci-broker.yaml"]
