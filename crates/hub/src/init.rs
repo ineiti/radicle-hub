@@ -48,7 +48,12 @@ pub fn run(no_config: bool) -> Result<()> {
     let home = rad_home();
     std::fs::create_dir_all(&home).context("create RAD_HOME")?;
 
-    if !home.join("keys").exists() {
+    // An empty keys/ dir (e.g. left behind by a failed `rad auth`) must not
+    // skip auth: check for an actual key file, not just the directory.
+    let has_key = std::fs::read_dir(home.join("keys"))
+        .map(|mut entries| entries.any(|e| e.is_ok()))
+        .unwrap_or(false);
+    if !has_key {
         rad(&home, None, &["auth", "--alias", "hub"])?;
     }
     let did = rad(&home, None, &["self", "--nid"])?;
