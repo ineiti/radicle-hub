@@ -22,9 +22,19 @@ cp deploy/.env.example deploy/.env     # set HUB_DOMAIN here; HUB_CONFIG_RID com
 docker compose -f deploy/docker-compose.yaml run --rm hub init --no-config
 ```
 
-Prints `HUB DID:` (the hub's node DID, bare `z6Mk…` form) and `age recipient:`
-(for SOPS). The node key lives in the `radicle-home` volume — back it up
-(`docker compose exec hub hub backup /path`).
+Prints `HUB DID:` (the hub's node DID, bare `z6Mk…` form). The `age recipient:`
+line shows `unavailable` in the v1 images (alpine no longer packages
+`ssh-to-age`); derive the recipient on your admin machine from the hub's public
+key — the stack is not up yet at this point, so use `run --rm` (or `exec`
+once `up -d` has run):
+
+```sh
+docker compose -f deploy/docker-compose.yaml run --rm hub cat /radicle/keys/*.pub | ssh-to-age -i /dev/stdin
+```
+
+Use that recipient in the config repo's `.sops.yaml`. The node key lives in the
+`radicle-home` volume — back it up (`docker compose exec hub hub backup /path`,
+requires the hub service to be running).
 
 ## 2. Create the private config repo (as the admin)
 
