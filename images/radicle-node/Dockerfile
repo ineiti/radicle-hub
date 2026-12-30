@@ -21,7 +21,7 @@ RUN set -e; \
     install -m0755 "/tmp/radicle-${VERSION}-${A}/bin/rad" /out/rad
 
 FROM alpine:3.21
-RUN apk add --no-cache ca-certificates git
+RUN apk add --no-cache ca-certificates git openssh-client
 COPY --from=fetch /out/radicle-node /usr/local/bin/radicle-node
 COPY --from=fetch /out/rad /usr/local/bin/rad
 ENTRYPOINT ["radicle-node"]
