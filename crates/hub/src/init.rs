@@ -61,7 +61,7 @@ pub fn run(no_config: bool) -> Result<()> {
 
     match age_recipient(&home) {
         Some(r) => println!("age recipient: {r}"),
-        None => println!("age recipient: unavailable (install ssh-to-age)"),
+        None => println!("age recipient: could not derive it from the public key"),
     }
 
     if !no_config {
@@ -73,22 +73,52 @@ pub fn run(no_config: bool) -> Result<()> {
     Ok(())
 }
 
+/// Derive the age recipient (for SOPS) from the hub's SSH ed25519 public key,
+/// the same conversion `ssh-to-age` performs: ed25519 point → Montgomery
+/// u-coordinate, bech32-encoded with HRP "age" (see the age file-key spec).
 fn age_recipient(home: &Path) -> Option<String> {
-    let pubkey = std::fs::read_dir(home.join("keys"))
+    use base64::Engine;
+
+    fn take_str<'a>(cur: &mut &'a [u8]) -> Option<&'a [u8]> {
+        if cur.len() < 4 {
+            return None;
+        }
+        let n = u32::from_be_bytes([cur[0], cur[1], cur[2], cur[3]]) as usize;
+        let (len, rest) = cur.split_at(4);
+        let _ = len;
+        if rest.len() < n {
+            return None;
+        }
+        let (s, rest) = rest.split_at(n);
+        *cur = rest;
+        Some(s)
+    }
+
+    let pub_path = std::fs::read_dir(home.join("keys"))
         .ok()?
         .filter_map(|e| e.ok())
         .map(|e| e.path())
         .find(|p| p.extension().is_some_and(|e| e == "pub"))?;
-    let out = Command::new("ssh-to-age")
-        .arg("-i")
-        .arg(&pubkey)
-        .output()
+    let line = std::fs::read_to_string(pub_path).ok()?;
+    let encoded = line.split_whitespace().nth(1)?;
+    let blob = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
         .ok()?;
-    if out.status.success() {
-        Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
-    } else {
-        None
+    // ssh-ed25519 public key blob: string "ssh-ed25519" || string <32-byte key>
+    let mut cur: &[u8] = &blob;
+    if take_str(&mut cur) != Some(b"ssh-ed25519") {
+        return None;
     }
+    let key: [u8; 32] = take_str(&mut cur)?.try_into().ok()?;
+    let verifying = ed25519_dalek::VerifyingKey::from_bytes(&key).ok()?;
+    let montgomery = verifying.to_montgomery();
+    use bech32::ToBase32;
+    bech32::encode(
+        "age",
+        montgomery.to_bytes().to_base32(),
+        bech32::Variant::Bech32,
+    )
+    .ok()
 }
 
 fn create_config_repo(home: &Path, did: &str) -> Result<String> {
