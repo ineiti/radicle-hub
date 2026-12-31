@@ -37,8 +37,9 @@ The config repo's delegate must be **you**, so you create it with your own
 ```sh
 mkdir hub-config && cd hub-config
 git init -q -b main
-# write hub.yaml: hub.hubs = [{did: <HUB DID>, role: main}], admins = [your rad ID],
-# repos = []  (see deploy/hub-yaml.schema.json)
+# write hub.yaml (YAML; its structure is validated against the JSON Schema
+# deploy/hub-yaml.schema.json, which is generated from the hub's Rust types):
+# hub.hubs = [{did: <HUB DID>, role: main}], admins = [your rad ID], repos = []
 rad init --name hub-config --private --no-confirm
 RID=$(rad .)
 # allow the hub's node to fetch the private repo:
