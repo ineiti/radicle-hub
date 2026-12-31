@@ -25,7 +25,7 @@ pub fn router() -> Router<AppState> {
     Router::new().route("/auth/registry", any(check))
 }
 
-fn shared_secret(state: &AppState) -> Option<Vec<u8>> {
+fn shared_secret(_state: &AppState) -> Option<Vec<u8>> {
     let p = crate::serve::data_dir().join("registry-secret");
     let s = std::fs::read_to_string(p).ok()?;
     Some(s.trim().as_bytes().to_vec())

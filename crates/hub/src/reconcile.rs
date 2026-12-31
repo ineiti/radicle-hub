@@ -18,7 +18,6 @@ use crate::index::{Index, RepoRow};
 
 pub struct State {
     pub config: HubYaml,
-    pub config_head: String,
 }
 
 pub struct Reconciler {
@@ -73,7 +72,7 @@ impl Reconciler {
                         eprintln!("[reconciler] secrets sync failed: {e:#}");
                     }
                     *self.state.write().unwrap() =
-                        Some(State { config: cfg, config_head: head });
+                        Some(State { config: cfg });
                 }
             }
             return Ok(false);
@@ -103,7 +102,7 @@ impl Reconciler {
         if let Err(e) = crate::secrets::sync(&self.home, &self.config_rid, &cfg, &crate::serve::data_dir()) {
             eprintln!("[reconciler] secrets sync failed: {e:#}");
         }
-        *self.state.write().unwrap() = Some(State { config: cfg, config_head: head });
+        *self.state.write().unwrap() = Some(State { config: cfg });
         Ok(true)
     }
 

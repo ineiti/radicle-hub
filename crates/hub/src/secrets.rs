@@ -4,9 +4,9 @@
 //! (mode 0600, shared volume) for the engine to inject into tasks. The engine
 //! masks secret values in logs.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use crate::config::HubYaml;
@@ -84,11 +84,6 @@ pub fn sync(home: &Path, config_rid: &str, cfg: &HubYaml, data: &Path) -> Result
     std::fs::write(&target, json)?;
     std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600))?;
     Ok(())
-}
-
-pub fn load(data: &Path) -> BTreeMap<String, BTreeMap<String, String>> {
-    let Ok(b) = std::fs::read(data.join("secrets.json")) else { return BTreeMap::new() };
-    serde_json::from_slice(&b).unwrap_or_default()
 }
 
 #[cfg(test)]

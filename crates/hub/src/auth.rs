@@ -19,7 +19,6 @@ use anyhow::Context as _;
 use base64::Engine;
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use rand::RngCore;
-use sha2::Digest as _;
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -94,7 +93,7 @@ struct LoginReq {
     signature: String,
 }
 
-async fn login(State(state): State<AppState>, headers: HeaderMap, Json(req): Json<LoginReq>) -> Response {
+async fn login(State(state): State<AppState>, Json(req): Json<LoginReq>) -> Response {
     let Some((challenge_did, expires)) = state.index.take_challenge(&req.nonce).ok().flatten() else {
         return (StatusCode::BAD_REQUEST, "unknown or used nonce").into_response();
     };
